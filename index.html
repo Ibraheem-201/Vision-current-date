@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vision - Todo List</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='10' y='10' width='180' height='180' rx='35' ry='35' fill='%234a2b5c'/%3E%3Crect x='30' y='30' width='140' height='140' rx='25' ry='25' fill='none' stroke='%23bb86fc' stroke-width='8'/%3E%3Cpath d='M70 110 L90 130 L130 80' fill='none' stroke='%23bb86fc' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <style>
+        body {
+            background-color: #121212;
+            color: #ffffff;
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 600px;
+            width: 100%;
+            background-color: #1e1e1e;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .logo {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 15px auto;
+            display: block;
+            border-radius: 15px;
+        }
+        h1 {
+            margin: 0;
+            color: #bb86fc;
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+        #current-date {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+            color: #03dac6;
+        }
+        .input-section {
+            display: flex;
+            margin-bottom: 20px;
+        }
+        input {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 5px 0 0 5px;
+            background-color: #2d2d2d;
+            color: #ffffff;
+        }
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 0 5px 5px 0;
+            background-color: #bb86fc;
+            color: #000000;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #9c27b0;
+        }
+        #task-list {
+            list-style-type: disc;
+            padding: 0;
+            margin: 0;
+            background-color: #2d2d2d;
+            border-radius: 5px;
+            padding: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        #task-list li {
+            margin-bottom: 10px;
+            position: relative;
+            padding-left: 10px;
+        }
+        .task-text {
+            flex: 1;
+            cursor: pointer;
+        }
+        .task-text.completed {
+            text-decoration: line-through;
+            color: #888;
+        }
+        .delete-btn {
+            background-color: #cf6679;
+            border: none;
+            border-radius: 5px;
+            padding: 5px 10px;
+            color: #000000;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .delete-btn:hover {
+            background-color: #b00020;
+        }
+        .task-item {
+            display: flex;
+            align-items: center;
+        }
+        @media (max-width: 768px) {
+            .container {
+                margin: 20px;
+            }
+            .input-section {
+                flex-direction: column;
+            }
+            input {
+                border-radius: 5px;
+                margin-bottom: 10px;
+            }
+            button {
+                border-radius: 5px;
+            }
+            .logo {
+                width: 60px;
+                height: 60px;
+            }
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <svg class="logo" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                <!-- Outer rounded square -->
+                <rect x="10" y="10" width="180" height="180" rx="35" ry="35" fill="#4a2b5c"/>
+                
+                <!-- Inner rounded square -->
+                <rect x="30" y="30" width="140" height="140" rx="25" ry="25" fill="none" stroke="#bb86fc" stroke-width="8"/>
+                
+                <!-- Checkmark -->
+                <path d="M70 110 L90 130 L130 80" fill="none" stroke="#bb86fc" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <h1>Vision</h1>
+        </div>
+        <div id="current-date"></div>
+        <div class="input-section">
+            <input type="text" id="new-task" placeholder="Add a new task for today..." />
+            <button id="add-task-btn">Add Task</button>
+        </div>
+        <ul id="task-list">
+            <!-- Tasks will be added here -->
+        </ul>
+    </div>
+
+    <script>
+        // Display current date with formatted date
+        const currentDate = new Date();
+        const options = { 
+            weekday: 'long', 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric' 
+        };
+        const formattedDate = currentDate.toLocaleDateString('en-US', options);
+        document.getElementById('current-date').textContent = `Tasks for ${formattedDate}`;
+
+        // Get elements
+        const taskList = document.getElementById('task-list');
+        const newTaskInput = document.getElementById('new-task');
+        const addTaskBtn = document.getElementById('add-task-btn');
+
+        // Tasks array (using in-memory storage instead of localStorage)
+        let tasks = [];
+
+        // Function to load tasks
+        function loadTasks() {
+            taskList.innerHTML = '';
+            tasks.forEach((task, index) => {
+                const li = createTaskElement(task.text, task.completed, index);
+                taskList.appendChild(li);
+            });
+        }
+
+        // Function to create task element
+        function createTaskElement(text, completed = false, index) {
+            const li = document.createElement('li');
+            li.className = 'task-item';
+
+            const span = document.createElement('span');
+            span.className = 'task-text';
+            if (completed) span.classList.add('completed');
+            span.textContent = text;
+            span.onclick = () => {
+                toggleTask(index);
+            };
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.textContent = 'Delete';
+            deleteBtn.className = 'delete-btn';
+            deleteBtn.onclick = () => {
+                deleteTask(index);
+            };
+
+            li.appendChild(span);
+            li.appendChild(deleteBtn);
+            return li;
+        }
+
+        // Function to add new task
+        function addTask() {
+            const text = newTaskInput.value.trim();
+            if (text === '') return;
+
+            tasks.push({ text: text, completed: false });
+            newTaskInput.value = '';
+            loadTasks();
+        }
+
+        // Function to toggle task completion
+        function toggleTask(index) {
+            tasks[index].completed = !tasks[index].completed;
+            loadTasks();
+        }
+
+        // Function to delete task
+        function deleteTask(index) {
+            tasks.splice(index, 1);
+            loadTasks();
+        }
+
+        // Event listeners
+        addTaskBtn.addEventListener('click', addTask);
+        newTaskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addTask();
+        });
+
+        // Load tasks on page load
+        loadTasks();
+    </script>
+</body>
+</html>
